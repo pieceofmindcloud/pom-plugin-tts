@@ -86,15 +86,58 @@ pub fn engine_catalog(base: &Path, installed: &[String]) -> Value {
     json!({ "voices": map })
 }
 
-/// The engine binary, first match wins: the operator's (`POM_TTS_ENGINE`),
-/// the one the POM's development rebuild compiled (`scripts/dev-engine.sh`),
-/// the source's own `engine/target/release`, then the one a release ships
-/// beside the library (`<plugin dir>/engine/`).
+/// The engine the POM's development rebuild compiled (`scripts/dev-engine.sh`),
+/// carried inside this library: the node installs only the library, and the
+/// plugin sandbox cannot read the build folder, so `build.rs` embeds the
+/// engine and the plugin writes it into its own folder.
+#[cfg(pom_tts_engine_embedded)]
+const EMBEDDED_ENGINE: Option<&[u8]> = Some(include_bytes!(env!("POM_TTS_ENGINE_BUILT")));
+#[cfg(not(pom_tts_engine_embedded))]
+const EMBEDDED_ENGINE: Option<&[u8]> = None;
+
+/// Writes `bytes` as the engine in `<plugin dir>/engine/`, unless the copy
+/// there is already the same.
+pub fn unpack_engine(base: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
+    let folder = base.join("engine");
+    let target = folder.join(format!("pom-tts-engine{}", std::env::consts::EXE_SUFFIX));
+    if fs::read(&target).is_ok_and(|current| current == bytes) {
+        return Ok(target);
+    }
+    fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let temporary = folder.join(".pom-tts-engine.unpack");
+    fs::write(&temporary, bytes).map_err(|e| format!("writing the engine: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&temporary, fs::Permissions::from_mode(0o755))
+            .map_err(|e| e.to_string())?;
+    }
+    fs::rename(&temporary, &target).map_err(|e| e.to_string())?;
+    Ok(target)
+}
+
+/// The engine to run, ready in this plugin's folder: the operator's
+/// (`POM_TTS_ENGINE`), the one embedded by a development build, else one
+/// found on disk (`find_engine`). `Ok(None)`: there is none.
+pub fn engine_program(base: &Path) -> Result<Option<PathBuf>, String> {
+    if std::env::var_os(ENGINE_ENV).is_none() {
+        if let Some(bytes) = EMBEDDED_ENGINE {
+            return unpack_engine(base, bytes).map(Some);
+        }
+    }
+    match find_engine(base) {
+        Some(found) => staged_engine(base, &found).map(Some),
+        None => Ok(None),
+    }
+}
+
+/// The engine binary on disk, first match wins: the operator's
+/// (`POM_TTS_ENGINE`), the source's own `engine/target/release`, then the one
+/// a release ships in the plugin's folder (`<plugin dir>/engine/`).
 pub fn find_engine(base: &Path) -> Option<PathBuf> {
     let name = format!("pom-tts-engine{}", std::env::consts::EXE_SUFFIX);
     let candidates = [
         std::env::var_os(ENGINE_ENV).map(PathBuf::from),
-        option_env!("POM_TTS_ENGINE_BUILT").map(PathBuf::from),
         Some(
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("engine/target/release")
@@ -366,8 +409,16 @@ impl Voices {
                     status.status = "ready";
                 }
             } else if Instant::now() >= retry_at {
-                match find_engine(&base) {
-                    None => {
+                match engine_program(&base) {
+                    Err(error) => {
+                        status = EngineStatus {
+                            status: "error",
+                            error: Some(error),
+                            ..EngineStatus::default()
+                        };
+                        retry_at = Instant::now() + RESTART_AFTER;
+                    }
+                    Ok(None) => {
                         status = EngineStatus {
                             status: "error",
                             error: Some(
@@ -377,11 +428,10 @@ impl Voices {
                         };
                         retry_at = Instant::now() + RESTART_AFTER;
                     }
-                    Some(found) => {
+                    Ok(Some(program)) => {
                         let port = free_port().unwrap_or(0);
                         let secret = token();
-                        let started = staged_engine(&base, &found)
-                            .and_then(|program| Engine::spawn(&program, &run, port, &secret));
+                        let started = Engine::spawn(&program, &run, port, &secret);
                         match started {
                             Ok(started) => {
                                 engine = Some(started);
@@ -746,5 +796,19 @@ mod tests {
             b"two!"
         );
         assert_eq!(staged_engine(dir.path(), &staged).unwrap(), staged);
+    }
+
+    #[test]
+    fn an_embedded_engine_is_written_once_into_the_plugin_folder() {
+        let dir = base();
+        let path = unpack_engine(dir.path(), b"engine").unwrap();
+        assert_eq!(path, dir.path().join("engine/pom-tts-engine"));
+        assert_eq!(fs::read(&path).unwrap(), b"engine");
+        let written = fs::metadata(&path).unwrap().modified().unwrap();
+        std::thread::sleep(Duration::from_millis(20));
+        unpack_engine(dir.path(), b"engine").unwrap();
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), written);
+        unpack_engine(dir.path(), b"newer").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"newer");
     }
 }

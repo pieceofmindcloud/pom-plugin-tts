@@ -37,10 +37,17 @@ fn ui_dist(root: &Path) -> PathBuf {
 fn main() {
     let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("manifest directory"));
     // The engine the POM's local rebuild compiled (`scripts/dev-engine.sh`).
+    // It is embedded in the library (`pom_tts_engine_embedded`): the node
+    // installs only the library and the plugin sandbox cannot read the build
+    // folder, so the plugin writes it into its own folder and runs it there.
+    println!("cargo:rustc-check-cfg=cfg(pom_tts_engine_embedded)");
+    println!("cargo:rerun-if-env-changed=POM_PLUGIN_OUT_DIR");
     if let Ok(out) = env::var("POM_PLUGIN_OUT_DIR") {
         let engine = Path::new(&out).join("engine/pom-tts-engine");
+        println!("cargo:rerun-if-changed={}", engine.display());
         if engine.is_file() {
             println!("cargo:rustc-env=POM_TTS_ENGINE_BUILT={}", engine.display());
+            println!("cargo:rustc-cfg=pom_tts_engine_embedded");
         }
     }
     let dist = ui_dist(&root);
