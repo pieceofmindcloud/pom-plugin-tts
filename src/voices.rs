@@ -481,6 +481,7 @@ impl Voices {
         }
         let engine = self.engine();
         let mut service = json!({
+            "id": "speech",
             "kind": "speech",
             "plugin_code": plugin_code,
             "name": "Text to Speech",
@@ -748,6 +749,8 @@ mod tests {
         let service = &services["services"][0];
         assert_eq!(service["kind"], "speech");
         assert_eq!(service["status"], "ready");
+        // the node drops a service without an id
+        assert_eq!(service["id"], "speech");
         assert!(service["voices"]
             .as_array()
             .unwrap()
