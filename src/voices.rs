@@ -105,6 +105,43 @@ pub fn find_engine(base: &Path) -> Option<PathBuf> {
     candidates.into_iter().flatten().find(|p| p.is_file())
 }
 
+/// The engine as it runs: a copy in this plugin's own folder
+/// (`<plugin dir>/engine/`). The plugin sandbox lets a plugin execute only
+/// from its library's folder and its own folders, and the engine the POM's
+/// development rebuild compiles sits elsewhere. The copy is refreshed when
+/// the source changes (size or modification time).
+pub fn staged_engine(base: &Path, found: &Path) -> Result<PathBuf, String> {
+    let name = found.file_name().ok_or("bad engine path")?;
+    let folder = base.join("engine");
+    let target = folder.join(name);
+    if found == target {
+        return Ok(target);
+    }
+    let source = fs::metadata(found).map_err(|e| format!("{}: {e}", found.display()))?;
+    let current = fs::metadata(&target).ok();
+    let fresh = current.is_some_and(|meta| {
+        meta.len() == source.len()
+            && match (meta.modified(), source.modified()) {
+                (Ok(copied), Ok(built)) => copied >= built,
+                _ => false,
+            }
+    });
+    if fresh {
+        return Ok(target);
+    }
+    fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let temporary = folder.join(".pom-tts-engine.copy");
+    fs::copy(found, &temporary).map_err(|e| format!("copying the engine: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&temporary, fs::Permissions::from_mode(0o755))
+            .map_err(|e| e.to_string())?;
+    }
+    fs::rename(&temporary, &target).map_err(|e| e.to_string())?;
+    Ok(target)
+}
+
 fn token() -> String {
     let mut bytes = [0u8; 24];
     if fs::File::open("/dev/urandom")
@@ -340,10 +377,12 @@ impl Voices {
                         };
                         retry_at = Instant::now() + RESTART_AFTER;
                     }
-                    Some(program) => {
+                    Some(found) => {
                         let port = free_port().unwrap_or(0);
                         let secret = token();
-                        match Engine::spawn(&program, &run, port, &secret) {
+                        let started = staged_engine(&base, &found)
+                            .and_then(|program| Engine::spawn(&program, &run, port, &secret));
+                        match started {
                             Ok(started) => {
                                 engine = Some(started);
                                 status = EngineStatus {
@@ -681,5 +720,31 @@ mod tests {
         let voices = Voices::default();
         assert!(voices.download("nope").is_err());
         assert!(voices.download("vits-piper-pt_BR-faber-medium").is_err());
+    }
+
+    #[test]
+    fn the_engine_runs_from_a_copy_in_the_plugin_folder() {
+        let dir = base();
+        let built = dir.path().join("build/pom-tts-engine");
+        fs::create_dir_all(built.parent().unwrap()).unwrap();
+        fs::write(&built, b"one").unwrap();
+        let staged = staged_engine(dir.path(), &built).unwrap();
+        assert_eq!(staged, dir.path().join("engine/pom-tts-engine"));
+        assert_eq!(fs::read(&staged).unwrap(), b"one");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                fs::metadata(&staged).unwrap().permissions().mode() & 0o111,
+                0o111
+            );
+        }
+        std::thread::sleep(Duration::from_millis(20));
+        fs::write(&built, b"two!").unwrap();
+        assert_eq!(
+            fs::read(staged_engine(dir.path(), &built).unwrap()).unwrap(),
+            b"two!"
+        );
+        assert_eq!(staged_engine(dir.path(), &staged).unwrap(), staged);
     }
 }
