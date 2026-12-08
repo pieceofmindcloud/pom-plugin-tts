@@ -1,0 +1,53 @@
+{
+  "schema": "pom-plugin-ui/v1",
+  "plugin_code": "tts",
+  "lifecycle": "resident",
+  "icon_image": "ui/icon.png",
+  "description": {
+    "en": "Text to Speech for the POM.",
+    "pt-BR": "Text to Speech para o POM."
+  },
+  "screenshots": ["docs/screenshots/main.png"],
+  "documentation": {
+    "guides": [
+      {
+        "id": "getting-started",
+        "title": {"en": "Getting started", "pt-BR": "Primeiros passos"},
+        "asset": "docs/getting-started.md"
+      }
+    ],
+    "reference": []
+  },
+  "menu": [
+    {
+      "id": "tts",
+      "label": {"en": "Text to Speech", "pt-BR": "Text to Speech"},
+      "icon": "audio-lines",
+      "to": "/main"
+    }
+  ],
+  "routes": [
+    {"path": "/main", "screen": "main", "full_bleed": false}
+  ],
+  "screens": {
+    "main": {"module": "ui/screens.js", "export": "main", "styles": ["ui/plugin.css"]}
+  },
+  "i18n": {
+    "en": "i18n/en.json",
+    "pt-BR": "i18n/pt-BR.json"
+  },
+  "development": {
+    "rebuild": [
+      {"run": ["scripts/dev-engine.sh"], "os": ["linux", "macos"]},
+      {"run": ["scripts/dev-ui.sh"], "os": ["linux", "macos"]}
+    ]
+  },
+  "assets": [
+    "ui/screens.js",
+    "ui/plugin.css",
+    "ui/icon.png",
+    "i18n/en.json",
+    "i18n/pt-BR.json",
+    "docs/getting-started.md"
+  ]
+}

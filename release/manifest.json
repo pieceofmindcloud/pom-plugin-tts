@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "plugin_code": "tts",
+  "plugin_abi": 1,
+  "feature_set": [
+    "tts.core"
+  ],
+  "preferences": {
+    "storage_directory": {
+      "label": "Plugin data directory",
+      "default": null
+    }
+  },
+  "sandbox": {
+    "network": "internet",
+    "listen": "loopback",
+    "gpu": false
+  }
+}
