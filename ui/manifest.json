@@ -2,6 +2,7 @@
   "schema": "pom-plugin-ui/v1",
   "plugin_code": "tts",
   "lifecycle": "resident",
+  "surface": "service",
   "icon_image": "ui/icon.png",
   "description": {
     "en": "Text to Speech for the POM.",
