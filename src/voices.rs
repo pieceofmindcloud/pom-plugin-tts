@@ -187,10 +187,7 @@ pub fn staged_engine(base: &Path, found: &Path) -> Result<PathBuf, String> {
 
 fn token() -> String {
     let mut bytes = [0u8; 24];
-    if fs::File::open("/dev/urandom")
-        .and_then(|mut f| f.read_exact(&mut bytes))
-        .is_err()
-    {
+    if getrandom::getrandom(&mut bytes).is_err() {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
@@ -805,7 +802,12 @@ mod tests {
     fn an_embedded_engine_is_written_once_into_the_plugin_folder() {
         let dir = base();
         let path = unpack_engine(dir.path(), b"engine").unwrap();
-        assert_eq!(path, dir.path().join("engine/pom-tts-engine"));
+        assert_eq!(
+            path,
+            dir.path()
+                .join("engine")
+                .join(format!("pom-tts-engine{}", std::env::consts::EXE_SUFFIX))
+        );
         assert_eq!(fs::read(&path).unwrap(), b"engine");
         let written = fs::metadata(&path).unwrap().modified().unwrap();
         std::thread::sleep(Duration::from_millis(20));
