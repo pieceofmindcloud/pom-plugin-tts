@@ -1,0 +1,42 @@
+POM Text to Speech (pom-plugin-tts)
+Copyright (c) 2026 The POM authors
+
+Licensing of this repository
+- MIT (LICENSE): all the source code in this repository, including the plugin
+  library (src/), the screen (ui/) and the speech engine's own code (engine/).
+
+Licensing of the distributed speech engine
+- The speech engine binary, pom-tts-engine, links sherpa-onnx statically, and
+  sherpa-onnx's static library includes espeak-ng, which reads the text aloud
+  as phonemes for the Kokoro and Piper voices. espeak-ng is GPL-3.0-or-later,
+  so the pom-tts-engine binary, as built and distributed (on its own, or
+  embedded in the plugin library a release ships), is a combined work under
+  GPL-3.0-or-later (LICENSE.GPL-3.0). The engine's own source stays MIT, which
+  the GPL allows.
+- Corresponding source: engine/ in this repository, at the release's tag;
+  the sherpa-onnx crates at the version pinned in engine/Cargo.lock (1.13.8,
+  https://github.com/k2-fsa/sherpa-onnx, tag v1.13.8); the espeak-ng sources
+  that version links are pinned in its cmake/espeak-ng-for-piper.cmake:
+  https://github.com/csukuangfj/espeak-ng/archive/ed530aa113046142eb5115cf2fc9157854d0ffe1.zip
+  (a fork of https://github.com/espeak-ng/espeak-ng).
+  The plugin library itself runs the engine as a separate process and talks
+  to it over HTTP on loopback.
+
+Third-party software
+- sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx), Apache-2.0, with
+  ONNX Runtime (MIT) and espeak-ng (GPL-3.0-or-later): linked into the engine
+  as described above.
+- espeak-ng-data, inside each voice package, GPL-3.0-or-later: downloaded by
+  the operator with the voice, not bundled.
+
+Voice packages (downloaded by the operator from sherpa-onnx's tts-models
+release, not bundled; each under its own license, shown on the plugin screen)
+- Kokoro v1.0 (https://huggingface.co/hexgrad/Kokoro-82M): Apache-2.0.
+- Piper pt-BR Faber, Cadu and Jeff, and es-ES Davefx: trained on CC0 datasets
+  (https://github.com/OHF-Voice/voice-datasets).
+- Piper en-US Lessac: trained on the Blizzard 2013 Lessac recordings, under a
+  research licence that does not allow commercial use
+  (https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html).
+- Piper en-US Amy: trained on a Mycroft mimic3 dataset whose terms the model
+  card does not state (https://github.com/MycroftAI/mimic3-voices); treat it
+  as not cleared for commercial use.

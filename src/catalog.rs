@@ -29,7 +29,15 @@ pub struct Package {
     pub sha256: &'static str,
     /// Display name for the screen.
     pub label: &'static str,
+    /// The voice's license, as its model card gives it (shown on the screen
+    /// and in NOTICE).
+    pub license: &'static str,
+    pub license_url: &'static str,
+    /// Whether that license allows commercial use; the screen warns otherwise.
+    pub commercial: bool,
 }
+
+const CC0_DATASETS: &str = "https://github.com/OHF-Voice/voice-datasets";
 
 impl Package {
     pub fn url(&self) -> String {
@@ -44,6 +52,9 @@ pub const PACKAGES: &[Package] = &[
         size: 349_886_476,
         sha256: "60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4",
         label: "Kokoro v1.0 (multilingual)",
+        license: "Apache-2.0",
+        license_url: "https://huggingface.co/hexgrad/Kokoro-82M",
+        commercial: true,
     },
     Package {
         name: "vits-piper-pt_BR-faber-medium",
@@ -51,6 +62,9 @@ pub const PACKAGES: &[Package] = &[
         size: 67_183_065,
         sha256: "7add3f923ad6bc25ca8a192805fd1a64d1b3893e4611c4a9719545a825039a83",
         label: "Piper pt-BR Faber",
+        license: "CC0-1.0",
+        license_url: CC0_DATASETS,
+        commercial: true,
     },
     Package {
         name: "vits-piper-pt_BR-cadu-medium",
@@ -58,6 +72,9 @@ pub const PACKAGES: &[Package] = &[
         size: 67_207_562,
         sha256: "aba78157d4b89acc17ddef15a70f4b2474f4c189d4de6035002ac7fec9d5d303",
         label: "Piper pt-BR Cadu",
+        license: "CC0-1.0",
+        license_url: CC0_DATASETS,
+        commercial: true,
     },
     Package {
         name: "vits-piper-pt_BR-jeff-medium",
@@ -65,6 +82,9 @@ pub const PACKAGES: &[Package] = &[
         size: 67_207_052,
         sha256: "da4c870fc7b20600c74261b3e1dd1c816da2ce063e18c46e1f2cd86dea88f3f0",
         label: "Piper pt-BR Jeff",
+        license: "CC0-1.0",
+        license_url: CC0_DATASETS,
+        commercial: true,
     },
     Package {
         name: "vits-piper-en_US-lessac-medium",
@@ -72,6 +92,9 @@ pub const PACKAGES: &[Package] = &[
         size: 67_230_653,
         sha256: "9e3febfacf0abf4270172d2958bcec246032b7e88efc2720840cc80c93de334e",
         label: "Piper en-US Lessac",
+        license: "Blizzard 2013 research licence",
+        license_url: "https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html",
+        commercial: false,
     },
     Package {
         name: "vits-piper-en_US-amy-medium",
@@ -79,6 +102,9 @@ pub const PACKAGES: &[Package] = &[
         size: 67_223_746,
         sha256: "9a5d1fc497f85e8022b785bff5f8105203b1e33099ee6265203efc70b0cb0264",
         label: "Piper en-US Amy",
+        license: "Mycroft mimic3 dataset (terms not stated)",
+        license_url: "https://github.com/MycroftAI/mimic3-voices",
+        commercial: false,
     },
     Package {
         name: "vits-piper-es_ES-davefx-medium",
@@ -86,6 +112,9 @@ pub const PACKAGES: &[Package] = &[
         size: 67_184_952,
         sha256: "a3f6beb54a9cb893279f72978a22f807a4d9fc9c7848157b524d5cc7b7f58b22",
         label: "Piper es-ES Davefx",
+        license: "CC0-1.0",
+        license_url: CC0_DATASETS,
+        commercial: true,
     },
 ];
 
@@ -253,6 +282,23 @@ pub fn voices(package: &Package) -> Vec<Voice> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_package_names_its_license_and_the_restricted_ones_say_so() {
+        for package in PACKAGES {
+            assert!(!package.license.is_empty(), "{}", package.name);
+            assert!(package.license_url.starts_with("https://"), "{}", package.name);
+        }
+        let restricted: Vec<_> = PACKAGES
+            .iter()
+            .filter(|p| !p.commercial)
+            .map(|p| p.name)
+            .collect();
+        assert_eq!(
+            restricted,
+            ["vits-piper-en_US-lessac-medium", "vits-piper-en_US-amy-medium"]
+        );
+    }
 
     #[test]
     fn kokoro_speaker_ids_follow_the_model_order() {

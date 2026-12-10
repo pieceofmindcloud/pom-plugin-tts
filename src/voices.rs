@@ -519,6 +519,7 @@ impl Voices {
                 };
                 json!({
                     "name": p.name, "label": p.label, "engine": p.engine.code(), "size": p.size,
+                    "license": p.license, "license_url": p.license_url, "commercial": p.commercial,
                     "state": state,
                     "received": download.map(|d| d.received).unwrap_or(0),
                     "error": download.and_then(|d| d.error.clone()),

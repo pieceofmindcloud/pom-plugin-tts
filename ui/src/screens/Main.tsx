@@ -13,7 +13,17 @@ type Package = {
   received: number;
   error: string | null;
   voices: VoiceInfo[];
+  /** Absent on an older plugin library. */
+  license?: string;
+  license_url?: string;
+  commercial?: boolean;
 };
+
+const ENGINE_SOURCES = [
+  { name: "sherpa-onnx 1.13.8", license: "Apache-2.0", url: "https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.8" },
+  { name: "espeak-ng", license: "GPL-3.0-or-later", url: "https://github.com/csukuangfj/espeak-ng/archive/ed530aa113046142eb5115cf2fc9157854d0ffe1.zip" },
+];
+const REPOSITORY = "https://github.com/pieceofmindcloud/pom-plugin-tts";
 
 type Catalog = {
   packages: Package[];
@@ -150,6 +160,19 @@ export function Main() {
                     <span className="pb-muted">
                       {formatBytes(p.size)} - {t("packages.voices", { count: p.voices.length })}
                     </span>
+                    {p.license ? (
+                      <div className="pb-license">
+                        {t("packages.license")}{" "}
+                        {p.license_url ? (
+                          <a href={p.license_url} target="_blank" rel="noreferrer">
+                            {p.license}
+                          </a>
+                        ) : (
+                          p.license
+                        )}
+                        {p.commercial === false ? <span className="pb-warn"> - {t("packages.noncommercial")}</span> : null}
+                      </div>
+                    ) : null}
                     {p.state === "downloading" ? (
                       <div className="pb-bar">
                         <span style={{ width: `${Math.min(100, (p.received / p.size) * 100).toFixed(1)}%` }} />
@@ -171,6 +194,54 @@ export function Main() {
                 </li>
               ))}
             </ul>
+          </Panel>
+          <Panel>
+            <PanelHeader title={t("about.title")} subtitle={t("about.subtitle")} />
+            <div className="pb-about" data-testid="tts-about">
+              <p>
+                {t("about.plugin")}{" "}
+                <a href={`${REPOSITORY}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+                  MIT
+                </a>
+              </p>
+              <p>
+                {t("about.engine")}{" "}
+                <a href={`${REPOSITORY}/blob/main/LICENSE.GPL-3.0`} target="_blank" rel="noreferrer">
+                  GPL-3.0-or-later
+                </a>
+                . {t("about.source")}{" "}
+                <a href={`${REPOSITORY}/blob/main/NOTICE`} target="_blank" rel="noreferrer">
+                  NOTICE
+                </a>
+              </p>
+              <ul>
+                {ENGINE_SOURCES.map((source) => (
+                  <li key={source.name}>
+                    <a href={source.url} target="_blank" rel="noreferrer">
+                      {source.name}
+                    </a>{" "}
+                    <span className="pb-muted">{source.license}</span>
+                  </li>
+                ))}
+              </ul>
+              <h4>{t("about.voices")}</h4>
+              <ul>
+                {catalog.packages.map((p) => (
+                  <li key={p.name}>
+                    <strong>{p.label}</strong>{" "}
+                    {p.license_url ? (
+                      <a href={p.license_url} target="_blank" rel="noreferrer">
+                        {p.license ?? t("about.unknown")}
+                      </a>
+                    ) : (
+                      <span>{p.license ?? t("about.unknown")}</span>
+                    )}
+                    {p.commercial === false ? <span className="pb-warn"> - {t("packages.noncommercial")}</span> : null}
+                  </li>
+                ))}
+              </ul>
+              <p className="pb-muted">{t("about.voicesNote")}</p>
+            </div>
           </Panel>
         </>
       )}

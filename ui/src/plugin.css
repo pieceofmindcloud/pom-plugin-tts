@@ -94,3 +94,44 @@
 .pb-muted {
   color: rgb(var(--muted));
 }
+
+.pb-page .pb-license {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: rgb(var(--muted));
+}
+
+.pb-page .pb-license a,
+.pb-page .pb-about a {
+  color: rgb(var(--iris));
+}
+
+.pb-page .pb-warn {
+  color: rgb(var(--amber));
+}
+
+.pb-page .pb-about {
+  padding: 0 1rem 1rem;
+  font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pb-page .pb-about p,
+.pb-page .pb-about h4 {
+  margin: 0;
+}
+
+.pb-page .pb-about h4 {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+}
+
+.pb-page .pb-about ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}

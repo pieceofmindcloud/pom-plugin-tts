@@ -23,5 +23,15 @@
   "sample.es": "¡Hola! Soy la voz de POM. ¿Cómo puedo ayudar?",
   "sample.fr": "Bonjour ! Je suis la voix de POM. Comment puis-je aider ?",
   "sample.it": "Ciao! Sono la voce di POM. Come posso aiutare?",
-  "sample.zh": "你好！我是 POM 的声音。"
+  "sample.zh": "你好！我是 POM 的声音。",
+  "packages.license": "Licença:",
+  "packages.noncommercial": "uso comercial não permitido",
+  "about.title": "Sobre",
+  "about.subtitle": "Licenças do plugin, do motor de fala e das vozes.",
+  "about.plugin": "Código-fonte do plugin (biblioteca, tela e código do motor):",
+  "about.engine": "Motor de fala distribuído (sherpa-onnx linkado com o espeak-ng):",
+  "about.source": "O código-fonte correspondente e os termos completos estão em",
+  "about.voices": "Vozes",
+  "about.unknown": "licença não informada",
+  "about.voicesNote": "Os pacotes de vozes são baixados da release tts-models do sherpa-onnx e não fazem parte do plugin; cada um segue a própria licença. Confira antes de usar uma voz comercialmente."
 }

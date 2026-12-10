@@ -17,7 +17,7 @@ Voices are named `<engine>:<name>`: `kokoro:pf_dora`, `piper:pt_BR-faber-medium`
 | `src/abi.rs` | C ABI v1 boundary (`create`, `ingest`, `query`, `free_buffer`, `shutdown`) |
 | `src/lib.rs` | entry `pom_tts_plugin_v1` and the operation dispatch |
 | `src/context.rs` | `host.configure`: gateway, workspace root, host API, preferences |
-| `src/catalog.rs` | the pinned voice packages (URL, size, SHA-256) and their voices (Kokoro speaker ids in `voices.bin` order) |
+| `src/catalog.rs` | the pinned voice packages (URL, size, SHA-256, license and whether it allows commercial use) and their voices (Kokoro speaker ids in `voices.bin` order) |
 | `src/voices.rs` | downloads and unpacking, the installed packages, the engine supervisor, `host.services` / `speech.upstream` |
 | `engine/` | `pom-tts-engine`: loopback HTTP server (`GET /pom/health`, `POST /pom/speak` -> WAV, bearer token), its own Cargo project |
 | `ui/manifest.json` | `pom-plugin-ui/v1`: menu, routes, screens, i18n, docs, assets |
@@ -68,6 +68,14 @@ The engine is its own Cargo project (`cd engine && cargo test && cargo build
 | `speech.upstream` | `{status: "ready", port, token}` for the node's loopback call to `POST /pom/speak` `{voice, text, speed}` |
 | `speech.voices` | the voices installed here |
 | `rpc.catalog` / `rpc.download` / `rpc.delete` | the screen's packages (downloads and deletions are admin only) |
+
+## License
+
+The source code is MIT (`LICENSE`). The distributed speech engine links
+sherpa-onnx with espeak-ng, so the engine binary is GPL-3.0-or-later
+(`LICENSE.GPL-3.0`); `NOTICE` names its corresponding source and the license
+of every voice package. The plugin screen shows the same in its About panel,
+and flags the voices whose license does not allow commercial use.
 
 ## Open items
 

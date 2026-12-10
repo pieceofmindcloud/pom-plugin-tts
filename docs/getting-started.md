@@ -13,6 +13,10 @@ Open **Text to Speech** from the menu. Under **Voice packages**:
   most natural, a little slower to speak.
 - **Piper** packages, about 67 MB each: one voice per package, very fast.
 
+Each package shows its license under its name. The Piper en-US Lessac and
+Amy voices say **not for commercial use**: their training data does not allow
+it, so pick another voice for commercial work.
+
 Press **Download**. Only an administrator can download or delete. The engine
 starts by itself once a package is installed; its badge turns to **engine
 ready**.
@@ -22,6 +26,12 @@ ready**.
 Under **Try a voice**, pick a voice, write a sentence (or keep the sample)
 and press **Speak**. The text goes through the node, like any other call, so
 this also checks that the network finds the voice.
+
+## About
+
+The **About** panel at the bottom lists the licenses: the plugin's source
+code is MIT; the speech engine it runs is GPL-3.0-or-later, because it
+includes espeak-ng; and every voice package with its own license.
 
 ## Use a voice
 
